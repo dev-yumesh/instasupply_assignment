@@ -55,7 +55,7 @@ cp .env.example .env   # then fill it in
 ### 2. Supabase
 ```bash
 supabase link --project-ref <ref>
-supabase db push --remote                    # 5 migrations: schema+RLS, order flow, notifications+jobs, cancel fix, catalogue+suppliers
+supabase db push --remote                    # 6 migrations: schema+RLS, order flow, notifications+jobs, cancel fix, catalogue+suppliers, qty limit
 supabase config push                         # Auth: SMS provider, test OTP numbers, password policy
 ```
 Store the URL and shared secret that the push trigger uses in **Vault**. Run this in the SQL editor:
@@ -94,7 +94,10 @@ eas build -p android --profile preview   # installable APK
 ```
 EAS builds don't read `.env`. Add the `EXPO_PUBLIC_*`, `GOOGLE_MAPS_API_KEY` and `EAS_PROJECT_ID` values as EAS environment variables (`eas env:create`), and add `google-services.json` as a file variable named `GOOGLE_SERVICES_JSON`.
 
-### 6. Tests
+### 6. Keep the backend awake
+Supabase pauses free-plan projects after about a week without activity. [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) sends one database request a day. Add the repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` on GitHub (Settings → Secrets and variables → Actions), then run it once from the Actions tab to check it.
+
+### 7. Tests
 ```bash
 npm run test:payments   # Deno unit tests: pricing, webhook, refunds, cancel, state machine
 npm run typecheck
@@ -121,13 +124,15 @@ node --env-file=.env --env-file=supabase/functions/.env scripts/e2e-smoke.mjs
 - **Phone OTP is not Supabase's MFA phone factor.** Phone MFA is a paid add-on and the project runs on the free plan. Instead, the code is still sent and checked by **Supabase Auth** (`signInWithOtp` / `verifyOtp`), but server side in Edge Functions, always to the phone number on the account. The result is enforced by RLS through `verified_sessions`.
 - **Construction catalogue.** The plan used a generic product list. It now matches InstaSupply's business: building materials, suppliers with a pickup address, jobsite notes, a same-day deliver-by estimate (two hours, rounded up to the quarter hour) and the free-over-$500 delivery rule. The fee is computed in SQL (`private.delivery_fee`) and checked again in TypeScript.
 - **No customer object or ephemeral key in Stripe.** The PaymentSheet uses only the PaymentIntent client secret, because saved cards weren't needed.
+- **Pricing and limits.** The plan's flat $4.99 fee became $14.99, free from $500 (above). Quantities are 1–99 per item, not 1–20, because a framing job needs more than 20 studs. Every layer enforces the same limit: the app, `create-order`, `svc_create_order` and the `order_items` check.
+- **Expiring unpaid orders doesn't cancel the PaymentIntent.** The 30-minute job only marks the order `expired`. If the customer still manages to pay for it, the webhook sees the expired order and refunds the payment automatically, so no money is kept for an order that won't ship. The app also cancels the order itself whenever the PaymentSheet is closed or fails.
 
 ## What's not finished
 
 - **Real SMS:** the Twilio settings use placeholders, so only the test numbers above receive codes. Setting real Twilio credentials in `supabase/config.jsonc` (from env) enables real numbers.
 - **iOS push** has not been tested on a physical iPhone, because that needs a paid Apple developer account for APNs. Android push is the target in the brief.
 - **Stuck refunds** (`refund_pending` after a Stripe outage) are retried when Stripe retries the webhook, but there is no admin screen or scheduled retry for a cancel-time refund that failed.
-- **Address entry** is free text plus optional GPS. There's no autocomplete or geocoding of typed addresses, so the drop-off pin only appears when the customer shares their location.
+- **Address entry** is free text plus optional GPS, with no autocomplete. A typed address is geocoded on the phone at checkout to place the jobsite pin. If that fails (offline, or an address the geocoder doesn't know), the order still goes through, but without a pin on the map.
 - **No admin or dispatcher UI.** Assignment is automatic only.
 - **Not built from InstaSupply's product:** quote requests for a material list, store pickup instead of delivery, carts across several suppliers, damage reports after delivery, saved jobsites, and distance-based delivery fees (the fee is flat below $500). The deliver-by time is an estimate, not a scheduled slot.
 - Once a phone number has been verified, there is no way to change it in the app.
