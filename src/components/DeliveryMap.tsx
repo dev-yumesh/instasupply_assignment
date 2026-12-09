@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import MapView, { Marker, type EdgePadding } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useSmoothCoordinate } from "../hooks/useSmoothCoordinate";
 import { colors, radius } from "../theme";
@@ -12,39 +12,78 @@ type Props = {
   dropoff: Point | null;
   /** Supplier pickup point, shown before the driver has collected the materials. */
   pickup?: Point | null;
+  /** Fixed height for an inline map. Ignored when `fill` is set. */
   height?: number;
+  /** Fill the parent (which owns size and corner radius) instead of using `height`. */
+  fill?: boolean;
+  /** Change this to re-frame the pins, for example after the map was resized. */
+  fitKey?: unknown;
+  /** Space kept clear around the pins, e.g. for buttons drawn over the map. */
+  edgePadding?: EdgePadding;
 };
 
 const FALLBACK = { latitude: 43.6532, longitude: -79.3832 }; // Toronto
+const DEFAULT_PADDING: EdgePadding = { top: 60, right: 60, bottom: 60, left: 60 };
 
 /** Shows the driver (moving smoothly) and the drop-off point, keeping both in view. */
-export function DeliveryMap({ driver, dropoff, pickup = null, height = 280 }: Props) {
+export function DeliveryMap({
+  driver,
+  dropoff,
+  pickup = null,
+  height = 280,
+  fill = false,
+  fitKey,
+  edgePadding = DEFAULT_PADDING,
+}: Props) {
   const ref = useRef<MapView>(null);
   const smooth = useSmoothCoordinate(driver);
+  const ready = useRef(false);
   const fitted = useRef(false);
+  const latest = useRef({ points: [] as Point[], edgePadding });
+  latest.current = { points: [driver, pickup, dropoff].filter(Boolean) as Point[], edgePadding };
 
-  useEffect(() => {
-    const pts = [driver, pickup, dropoff].filter(Boolean) as Point[];
-    if (!pts.length || !ref.current) return;
-    if (pts.length === 1) {
-      ref.current.animateCamera({ center: pts[0], zoom: 15 }, { duration: 600 });
+  const fit = useCallback(() => {
+    // Before the map has laid out, camera calls are dropped (notably on Android); onMapReady retries.
+    if (!ready.current || !ref.current) return;
+    const { points, edgePadding: padding } = latest.current;
+    if (!points.length) return;
+    if (points.length === 1) {
+      ref.current.animateCamera({ center: points[0], zoom: 15 }, { duration: fitted.current ? 600 : 0 });
     } else {
-      ref.current.fitToCoordinates(pts, {
-        edgePadding: { top: 60, right: 60, bottom: 60, left: 60 },
-        animated: fitted.current,
-      });
+      ref.current.fitToCoordinates(points, { edgePadding: padding, animated: fitted.current });
     }
     fitted.current = true;
-  }, [driver?.latitude, driver?.longitude, dropoff?.latitude, dropoff?.longitude, pickup?.latitude, pickup?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(fit, [
+    fit,
+    driver?.latitude,
+    driver?.longitude,
+    dropoff?.latitude,
+    dropoff?.longitude,
+    pickup?.latitude,
+    pickup?.longitude,
+  ]);
+
+  // Re-frame after a resize, once the new size has been applied.
+  useEffect(() => {
+    if (fitKey === undefined) return;
+    const t = setTimeout(fit, 350);
+    return () => clearTimeout(t);
+  }, [fitKey, fit]);
 
   const center = driver ?? pickup ?? dropoff ?? FALLBACK;
 
   return (
-    <View style={[styles.wrap, { height }]}>
+    <View style={fill ? styles.fill : [styles.wrap, { height }]}>
       <MapView
         ref={ref}
         style={StyleSheet.absoluteFill}
         initialRegion={{ ...center, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
+        onMapReady={() => {
+          ready.current = true;
+          fit();
+        }}
         showsCompass={false}
         toolbarEnabled={false}
         showsPointsOfInterests={false}
@@ -81,6 +120,7 @@ export function DeliveryMap({ driver, dropoff, pickup = null, height = 280 }: Pr
 
 const styles = StyleSheet.create({
   wrap: { borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.border },
+  fill: { flex: 1, backgroundColor: colors.border },
   dropoff: {
     width: 32,
     height: 32,

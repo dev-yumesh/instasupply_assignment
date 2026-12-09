@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useLiveQuery } from "../../../src/hooks/useLiveQuery";
 import { useDriverLocation } from "../../../src/hooks/useDriverLocation";
@@ -18,6 +18,7 @@ import { SkeletonList } from "../../../src/components/ui/Skeleton";
 import { EmptyState } from "../../../src/components/ui/EmptyState";
 import { Timeline } from "../../../src/components/Timeline";
 import { DeliveryMap } from "../../../src/components/DeliveryMap";
+import { ExpandableMapScroll } from "../../../src/components/ExpandableMapScroll";
 import { colors, spacing, type } from "../../../src/theme";
 
 const time = (iso: string | null | undefined) =>
@@ -33,6 +34,12 @@ export default function OrderDetail() {
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  }, [reload]);
 
   const delivery = one(order?.deliveries);
   const payment = one(order?.payments);
@@ -112,48 +119,76 @@ export default function OrderDetail() {
         { label: "Delivered", detail: time(delivery?.delivered_at), done: order.status === "delivered" },
       ];
 
+  const liveText = driverLoc ? `Live · updated ${time(driverLoc.updated_at)}` : "Waiting for the driver's location…";
+  const deliverBy = delivery?.deliver_by ?? order.deliver_by;
+  const driverPoint = driverLoc ? { latitude: driverLoc.lat, longitude: driverLoc.lng } : null;
+  const dropoffPoint =
+    order.delivery_lat != null && order.delivery_lng != null
+      ? { latitude: order.delivery_lat, longitude: order.delivery_lng }
+      : null;
+
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ title: `Order ${shortId(order.id)}` }} />
-      <ScrollView
+      <ExpandableMapScroll
+        enabled={onTheWay}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={colors.brand} colors={[colors.brand]} />}
-        showsVerticalScrollIndicator={false}
-      >
-        {notice ? <InlineAlert tone="success" message={notice} /> : null}
-        {error ? <InlineAlert message={error} /> : null}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} colors={[colors.brand]} />
+        }
+        header={
+          <>
+            {notice ? <InlineAlert tone="success" message={notice} /> : null}
+            {error ? <InlineAlert message={error} /> : null}
 
-        {order.status === "pending_payment" && fresh ? (
-          <Animated.View entering={FadeIn} exiting={FadeOut}>
-            <Card style={styles.confirming}>
-              <ActivityIndicator color={colors.brand} />
-              <View style={{ flex: 1 }}>
-                <Text style={type.bodyStrong}>Confirming your payment</Text>
-                <Text style={type.small}>This usually takes a few seconds.</Text>
-              </View>
-            </Card>
-          </Animated.View>
-        ) : null}
-
-        {onTheWay ? (
-          <Animated.View entering={FadeInDown.duration(350)} layout={LinearTransition} style={styles.mapBlock}>
-            <DeliveryMap
-              driver={driverLoc ? { latitude: driverLoc.lat, longitude: driverLoc.lng } : null}
-              dropoff={
-                order.delivery_lat != null && order.delivery_lng != null
-                  ? { latitude: order.delivery_lat, longitude: order.delivery_lng }
-                  : null
-              }
-            />
+            {order.status === "pending_payment" && fresh ? (
+              <Animated.View entering={FadeIn} exiting={FadeOut}>
+                <Card style={styles.confirming}>
+                  <ActivityIndicator color={colors.brand} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={type.bodyStrong}>Confirming your payment</Text>
+                    <Text style={type.small}>This usually takes a few seconds.</Text>
+                  </View>
+                </Card>
+              </Animated.View>
+            ) : null}
+          </>
+        }
+        renderMap={(expanded) => (
+          <DeliveryMap
+            fill
+            fitKey={expanded}
+            // keep the pins clear of the close button and the status card
+            edgePadding={expanded ? { top: 90, right: 60, bottom: 180, left: 60 } : undefined}
+            driver={driverPoint}
+            dropoff={dropoffPoint}
+          />
+        )}
+        caption={
+          <View style={styles.mapCaption}>
+            <View style={styles.liveDot} />
+            <Text style={[type.caption, { flex: 1 }]}>{liveText}</Text>
+            <Text style={type.small}>Pull down or tap to expand</Text>
+          </View>
+        }
+        expandedFooter={
+          <Card style={styles.mapCard}>
+            <Text style={type.heading} numberOfLines={1}>
+              {delivery?.driver_name ? `${delivery.driver_name} is on the way` : "Your driver is on the way"}
+            </Text>
             <View style={styles.mapCaption}>
               <View style={styles.liveDot} />
-              <Text style={type.caption}>
-                {driverLoc ? `Live · updated ${time(driverLoc.updated_at)}` : "Waiting for the driver's location…"}
-              </Text>
+              <Text style={type.caption}>{liveText}</Text>
             </View>
-          </Animated.View>
-        ) : null}
-
+            {deliverBy ? (
+              <View style={styles.mapCardRow}>
+                <Ionicons name="time-outline" size={16} color={colors.textMuted} />
+                <Text style={type.caption}>Arriving {formatDeliverBy(deliverBy).replace(/^Today/, "today")}</Text>
+              </View>
+            ) : null}
+          </Card>
+        }
+      >
         <Animated.View layout={LinearTransition}>
           <Card style={styles.block}>
             <View style={styles.headRow}>
@@ -218,7 +253,7 @@ export default function OrderDetail() {
             />
           ) : null}
         </Animated.View>
-      </ScrollView>
+      </ExpandableMapScroll>
     </View>
   );
 }
@@ -236,7 +271,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.xl, paddingTop: spacing.sm },
   confirming: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.lg },
-  mapBlock: { marginBottom: spacing.lg },
+  mapCard: { gap: spacing.xs },
+  mapCardRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.xs },
   mapCaption: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.sm },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
   block: { marginBottom: spacing.lg },
