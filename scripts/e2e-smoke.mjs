@@ -98,6 +98,14 @@ const items = [
   { product_id: products[0].id, qty: 2, price_cents: 1 },
   { product_id: products[1].id, qty: 1 },
 ];
+
+const noPin = await c1.functions.invoke("create-order", { body: { items, address: "100 King St W, Toronto" } });
+ok((await fnError(noPin)) === "location_required", "order without a jobsite pin is rejected");
+const farAway = await c1.functions.invoke("create-order", {
+  body: { items, address: "800 Robson St, Vancouver", lat: 49.2827, lng: -123.1207 },
+});
+ok((await fnError(farAway)) === "outside_service_area", "jobsite outside the delivery area is rejected");
+
 const created = await c1.functions.invoke("create-order", {
   body: {
     items,

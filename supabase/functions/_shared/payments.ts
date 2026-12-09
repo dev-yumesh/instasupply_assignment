@@ -25,8 +25,8 @@ export type CartLine = { product_id: string; qty: number };
 export type CartRequest = {
   items: CartLine[];
   address: string;
-  lat: number | null;
-  lng: number | null;
+  lat: number;
+  lng: number;
   site_notes: string | null;
 };
 
@@ -59,11 +59,15 @@ export function parseCartRequest(body: Record<string, unknown>): CartRequest {
     throw new HttpError(400, "invalid_address", "Please enter the jobsite address.");
   }
 
-  const lat = body.lat == null ? null : Number(body.lat);
-  const lng = body.lng == null ? null : Number(body.lng);
-  if ((lat === null) !== (lng === null)) throw new HttpError(400, "invalid_location");
-  if (lat !== null && (!Number.isFinite(lat) || lat < -90 || lat > 90)) throw new HttpError(400, "invalid_location");
-  if (lng !== null && (!Number.isFinite(lng) || lng < -180 || lng > 180)) throw new HttpError(400, "invalid_location");
+  // A confirmed map point is required: the driver navigates to it and the customer's live map
+  // shows it. The free-text address is only the label the driver reads (unit, gate, lot).
+  if (body.lat == null || body.lng == null) {
+    throw new HttpError(400, "location_required", "Place the jobsite pin on the map.");
+  }
+  const lat = typeof body.lat === "number" ? body.lat : NaN;
+  const lng = typeof body.lng === "number" ? body.lng : NaN;
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) throw new HttpError(400, "invalid_location");
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) throw new HttpError(400, "invalid_location");
 
   let site_notes: string | null = null;
   if (body.site_notes != null) {

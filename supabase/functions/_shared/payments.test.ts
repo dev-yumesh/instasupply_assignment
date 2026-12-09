@@ -19,6 +19,8 @@ import {
 const P1 = "11111111-1111-4111-8111-111111111111";
 const P2 = "22222222-2222-4222-8222-222222222222";
 const ORDER = "33333333-3333-4333-8333-333333333333";
+/** A jobsite pin in Toronto. */
+const AT = { lat: 43.65, lng: -79.38 };
 
 const catalogue = [
   { id: P1, price_cents: 249, active: true },
@@ -41,6 +43,7 @@ function httpCode(fn: () => unknown): string {
 Deno.test("cart: prices come from the catalogue, never from the client", () => {
   const cart = parseCartRequest({
     items: [{ product_id: P1, qty: 2, price_cents: 1 }, { product_id: P2, qty: 1 }],
+    ...AT,
     address: "100 King St W, Toronto",
     total_cents: 1,
   });
@@ -53,6 +56,7 @@ Deno.test("cart: prices come from the catalogue, never from the client", () => {
 Deno.test("cart: duplicate lines are merged", () => {
   const cart = parseCartRequest({
     items: [{ product_id: P1, qty: 2 }, { product_id: P1.toUpperCase(), qty: 3 }],
+    ...AT,
     address: "Somewhere 1",
   });
   assertEquals(cart.items, [{ product_id: P1, qty: 5 }]);
@@ -61,7 +65,7 @@ Deno.test("cart: duplicate lines are merged", () => {
 Deno.test("cart: rejects bad quantities", () => {
   for (const qty of [0, -1, 1.5, 100, "2", null]) {
     assertEquals(
-      httpCode(() => parseCartRequest({ items: [{ product_id: P1, qty }], address: "abc st" })),
+      httpCode(() => parseCartRequest({ items: [{ product_id: P1, qty }], ...AT, address: "abc st" })),
       "invalid_quantity",
     );
   }
@@ -70,30 +74,40 @@ Deno.test("cart: rejects bad quantities", () => {
 Deno.test("cart: merged quantity above the limit is rejected", () => {
   assertEquals(
     httpCode(() =>
-      parseCartRequest({ items: [{ product_id: P1, qty: 60 }, { product_id: P1, qty: 40 }], address: "abc st" })
+      parseCartRequest({ items: [{ product_id: P1, qty: 60 }, { product_id: P1, qty: 40 }], ...AT, address: "abc st" })
     ),
     "invalid_quantity",
   );
 });
 
 Deno.test("cart: rejects empty, oversized and malformed carts", () => {
-  assertEquals(httpCode(() => parseCartRequest({ items: [], address: "abc st" })), "invalid_items");
-  assertEquals(httpCode(() => parseCartRequest({ address: "abc st" })), "invalid_items");
+  assertEquals(httpCode(() => parseCartRequest({ items: [], ...AT, address: "abc st" })), "invalid_items");
+  assertEquals(httpCode(() => parseCartRequest({ ...AT, address: "abc st" })), "invalid_items");
   assertEquals(
-    httpCode(() => parseCartRequest({ items: [{ product_id: "1; drop table", qty: 1 }], address: "abc st" })),
+    httpCode(() => parseCartRequest({ items: [{ product_id: "1; drop table", qty: 1 }], ...AT, address: "abc st" })),
     "invalid_items",
   );
   const many = Array.from({ length: 21 }, () => ({ product_id: P1, qty: 1 }));
-  assertEquals(httpCode(() => parseCartRequest({ items: many, address: "abc st" })), "invalid_items");
+  assertEquals(httpCode(() => parseCartRequest({ items: many, ...AT, address: "abc st" })), "invalid_items");
 });
 
 Deno.test("cart: address and coordinates are validated", () => {
   const items = [{ product_id: P1, qty: 1 }];
-  assertEquals(httpCode(() => parseCartRequest({ items, address: " " })), "invalid_address");
-  assertEquals(httpCode(() => parseCartRequest({ items, address: "abc st", lat: 91, lng: 0 })), "invalid_location");
-  assertEquals(httpCode(() => parseCartRequest({ items, address: "abc st", lat: 43 })), "invalid_location");
-  const ok = parseCartRequest({ items, address: "abc st", lat: 43.65, lng: -79.38 });
+  const address = "abc st";
+  assertEquals(httpCode(() => parseCartRequest({ items, ...AT, address: " " })), "invalid_address");
+  assertEquals(httpCode(() => parseCartRequest({ items, address, lat: 91, lng: 0 })), "invalid_location");
+  assertEquals(httpCode(() => parseCartRequest({ items, address, lat: 43, lng: -200 })), "invalid_location");
+  assertEquals(httpCode(() => parseCartRequest({ items, address, lat: "43.6", lng: "-79.3" })), "invalid_location");
+  const ok = parseCartRequest({ items, address, lat: 43.65, lng: -79.38 });
   assertEquals([ok.lat, ok.lng], [43.65, -79.38]);
+});
+
+Deno.test("cart: a jobsite pin is required; a typed address alone is not enough", () => {
+  const items = [{ product_id: P1, qty: 1 }];
+  const address = "45 Front St E, Toronto";
+  assertEquals(httpCode(() => parseCartRequest({ items, address })), "location_required");
+  assertEquals(httpCode(() => parseCartRequest({ items, address, lat: 43.65 })), "location_required");
+  assertEquals(httpCode(() => parseCartRequest({ items, address, lat: null, lng: null })), "location_required");
 });
 
 Deno.test("pricing: delivery is free from $500, flat fee below", () => {
@@ -111,17 +125,17 @@ Deno.test("pricing: delivery is free from $500, flat fee below", () => {
 
 Deno.test("cart: site notes are optional, trimmed, length-limited and stripped of control characters", () => {
   const items = [{ product_id: P1, qty: 1 }];
-  assertEquals(parseCartRequest({ items, address: "abc st" }).site_notes, null);
-  assertEquals(parseCartRequest({ items, address: "abc st", site_notes: "   " }).site_notes, null);
+  assertEquals(parseCartRequest({ items, ...AT, address: "abc st" }).site_notes, null);
+  assertEquals(parseCartRequest({ items, ...AT, address: "abc st", site_notes: "   " }).site_notes, null);
   assertEquals(
-    parseCartRequest({ items, address: "abc st", site_notes: " Gate 4412\nCall on arrival\u0007 " }).site_notes,
+    parseCartRequest({ items, ...AT, address: "abc st", site_notes: " Gate 4412\nCall on arrival\u0007 " }).site_notes,
     "Gate 4412\nCall on arrival",
   );
   assertEquals(
-    httpCode(() => parseCartRequest({ items, address: "abc st", site_notes: "x".repeat(301) })),
+    httpCode(() => parseCartRequest({ items, ...AT, address: "abc st", site_notes: "x".repeat(301) })),
     "invalid_site_notes",
   );
-  assertEquals(httpCode(() => parseCartRequest({ items, address: "abc st", site_notes: 42 })), "invalid_site_notes");
+  assertEquals(httpCode(() => parseCartRequest({ items, ...AT, address: "abc st", site_notes: 42 })), "invalid_site_notes");
 });
 
 Deno.test("pricing: unknown or inactive product is rejected", () => {

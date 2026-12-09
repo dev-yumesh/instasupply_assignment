@@ -63,6 +63,8 @@ export function fromDbError(error: { message?: string; code?: string } | null): 
     invalid_quantity: [400, "Quantities must be between 1 and 99."],
     invalid_site_notes: [400, "Site notes can be up to 300 characters."],
     mixed_suppliers: [400, "Each order comes from one supplier. Please split your cart."],
+    location_required: [400, "Place the jobsite pin on the map."],
+    outside_service_area: [400, "This jobsite is outside our delivery area for this supplier."],
     unknown_product: [400, "One of the items is no longer available."],
     order_not_payable: [409, "This order can no longer be paid."],
     order_not_found: [404, "Order not found."],
