@@ -40,6 +40,8 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: false,
   },
   plugins: [
+    // Stripe's iOS SDK resolves through Swift Package Manager, which needs dynamic frameworks.
+    ["expo-build-properties", { ios: { useFrameworks: "dynamic" } }],
     "expo-router",
     "expo-secure-store",
     [
