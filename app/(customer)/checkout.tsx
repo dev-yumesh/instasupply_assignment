@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
-import * as Location from "expo-location";
 import { useStripe } from "@stripe/stripe-react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../src/providers/CartProvider";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { callFunction, errorMessage } from "../../src/lib/api";
 import { formatDeliverBy, formatMoney } from "../../src/lib/format";
-import { estimateDeliverBy, FREE_DELIVERY_FROM_CENTS } from "../../src/lib/pricing";
+import { distanceKm, estimateDeliverBy, FREE_DELIVERY_FROM_CENTS, SERVICE_RADIUS_KM } from "../../src/lib/pricing";
+import { JobsitePicker, type Pin } from "../../src/components/JobsitePicker";
 import { FormScreen } from "../../src/components/ui/Screen";
 import { Card } from "../../src/components/ui/Card";
 import { Button } from "../../src/components/ui/Button";
@@ -28,58 +28,35 @@ export default function Checkout() {
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [locating, setLocating] = useState(false);
+  const [pin, setPin] = useState<Pin | null>(null);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const total = cart.subtotalCents + cart.deliveryFeeCents;
   const toFreeDelivery = FREE_DELIVERY_FROM_CENTS - cart.subtotalCents;
-  const canPay = cart.count > 0 && address.trim().length >= 3 && !paying;
 
-  async function useCurrentLocation() {
-    setLocating(true);
-    setError(null);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        setError("Location permission is off. You can type your address instead.");
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      const [place] = await Location.reverseGeocodeAsync(pos.coords).catch(() => []);
-      if (place) {
-        const line = [
-          [place.streetNumber, place.street].filter(Boolean).join(" "),
-          place.city,
-          place.region,
-        ]
-          .filter(Boolean)
-          .join(", ");
-        if (line) setAddress(line);
-      }
-    } catch {
-      setError("We couldn't get your location. Please type your address.");
-    } finally {
-      setLocating(false);
-    }
-  }
+  // Same rule the server enforces (private.check_jobsite): within reach of the pickup supplier.
+  const supplier = cart.supplier;
+  const supplierPoint =
+    supplier?.lat != null && supplier?.lng != null ? { latitude: supplier.lat, longitude: supplier.lng } : null;
+  const outsideArea = !!pin && !!supplierPoint && distanceKm(pin, supplierPoint) > SERVICE_RADIUS_KM;
+  const outsideAreaMessage = outsideArea
+    ? `This jobsite is more than ${SERVICE_RADIUS_KM} km from ${supplier?.name ?? "the supplier"}, outside our delivery area.`
+    : null;
+
+  const canPay = cart.count > 0 && address.trim().length >= 3 && !!pin && !outsideArea && !paying;
 
   async function pay() {
-    if (!canPay) return;
+    if (!canPay || !pin) return;
     setPaying(true);
     setError(null);
     let orderId: string | null = null;
     try {
-      // A typed address gets map coordinates from the phone's geocoder, so the jobsite pin
-      // shows on the tracking map. If that fails the order still goes through without a pin.
-      const point = coords ?? (await geocode(address.trim()));
       const order = await callFunction<CreateOrderResponse>("create-order", {
         items: cart.lines.map((l) => ({ product_id: l.product.id, qty: l.qty })),
         address: address.trim(),
-        lat: point?.lat ?? null,
-        lng: point?.lng ?? null,
+        lat: pin.latitude,
+        lng: pin.longitude,
         site_notes: notes.trim() || null,
       });
       orderId = order.order_id;
@@ -191,30 +168,16 @@ export default function Checkout() {
       </Card>
 
       <Text style={styles.section}>Jobsite</Text>
-      <TextField
-        label="Jobsite address"
-        value={address}
-        onChangeText={(t) => {
-          setAddress(t);
-          setCoords(null);
-        }}
-        placeholder="45 Front St E, Toronto"
-        autoComplete="street-address"
-        textContentType="fullStreetAddress"
-        maxLength={200}
-        returnKeyType="done"
-      />
-      <Pressable
-        onPress={useCurrentLocation}
-        disabled={locating}
-        style={({ pressed }) => [styles.locate, pressed && { opacity: 0.6 }]}
-        accessibilityRole="button"
-      >
-        <Ionicons name={coords ? "checkmark-circle" : "locate"} size={18} color={colors.brand} />
-        <Text style={styles.locateText}>
-          {locating ? "Finding you…" : coords ? "Using your current location" : "Use my current location"}
-        </Text>
-      </Pressable>
+      <View style={styles.jobsite}>
+        <JobsitePicker
+          address={address}
+          onAddressChange={setAddress}
+          pin={pin}
+          onPinChange={setPin}
+          outsideAreaMessage={outsideAreaMessage}
+          fallbackCenter={supplierPoint}
+        />
+      </View>
       <TextField
         label="Site notes (optional)"
         value={notes}
@@ -254,17 +217,6 @@ function abandon(orderId: string) {
   callFunction("cancel-order", { order_id: orderId }).catch(() => {});
 }
 
-async function geocode(address: string): Promise<{ lat: number; lng: number } | null> {
-  try {
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
-    const results = await Promise.race([Location.geocodeAsync(address), timeout]);
-    const hit = results?.[0];
-    return hit ? { lat: hit.latitude, lng: hit.longitude } : null;
-  } catch {
-    return null;
-  }
-}
-
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <View style={styles.row}>
@@ -281,8 +233,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.md, gap: spacing.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   lineEmoji: { fontSize: 26 },
-  locate: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: -spacing.sm, marginBottom: spacing.lg, paddingVertical: spacing.sm },
-  locateText: { color: colors.brand, fontWeight: "600", fontSize: 14 },
+  jobsite: { marginBottom: spacing.xl },
   row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
   totalDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.sm },
   fineprint: { ...type.small, textAlign: "center", marginBottom: spacing.lg },

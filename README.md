@@ -55,7 +55,7 @@ cp .env.example .env   # then fill it in
 ### 2. Supabase
 ```bash
 supabase link --project-ref <ref>
-supabase db push --remote                    # 6 migrations: schema+RLS, order flow, notifications+jobs, cancel fix, catalogue+suppliers, qty limit
+supabase db push --remote                    # 7 migrations: schema+RLS, order flow, notifications+jobs, cancel fix, catalogue+suppliers, qty limit, jobsite pin
 supabase config push                         # Auth: SMS provider, test OTP numbers, password policy
 ```
 Store the URL and shared secret that the push trigger uses in **Vault**. Run this in the SQL editor:
@@ -132,7 +132,7 @@ node --env-file=.env --env-file=supabase/functions/.env scripts/e2e-smoke.mjs
 - **Real SMS:** the Twilio settings use placeholders, so only the test numbers above receive codes. Setting real Twilio credentials in `supabase/config.jsonc` (from env) enables real numbers.
 - **iOS push** has not been tested on a physical iPhone, because that needs a paid Apple developer account for APNs. Android push is the target in the brief.
 - **Stuck refunds** (`refund_pending` after a Stripe outage) are retried when Stripe retries the webhook, but there is no admin screen or scheduled retry for a cancel-time refund that failed.
-- **Address entry** is free text plus optional GPS, with no autocomplete. A typed address is geocoded on the phone at checkout to place the jobsite pin. If that fails (offline, or an address the geocoder doesn't know), the order still goes through, but without a pin on the map.
+- **Address entry has no autocomplete.** The customer types the address (or uses GPS). The phone's own geocoder places a pin, which the customer can move by tapping the map. Pay stays disabled until there's a pin within 60 km of the supplier, and the server enforces the same rule. Google Places autocomplete would give better suggestions, but it needs a billed API key in the app, so it was left out.
 - **No admin or dispatcher UI.** Assignment is automatic only.
 - **Not built from InstaSupply's product:** quote requests for a material list, store pickup instead of delivery, carts across several suppliers, damage reports after delivery, saved jobsites, and distance-based delivery fees (the fee is flat below $500). The deliver-by time is an estimate, not a scheduled slot.
 - Once a phone number has been verified, there is no way to change it in the app.

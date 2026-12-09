@@ -12,6 +12,8 @@ export type Supplier = {
   id: string;
   name: string;
   address: string;
+  lat: number;
+  lng: number;
 };
 
 export type Product = {
@@ -23,7 +25,7 @@ export type Product = {
   price_cents: number;
   category: string;
   supplier_id: string | null;
-  supplier: Pick<Supplier, "id" | "name" | "address"> | null;
+  supplier: Pick<Supplier, "id" | "name" | "address" | "lat" | "lng"> | null;
 };
 
 export type OrderStatus = "pending_payment" | "paid" | "picked_up" | "delivered" | "cancelled" | "expired";

@@ -24,7 +24,7 @@ export async function fetchProducts(): Promise<Product[]> {
   return check(
     await supabase
       .from("products")
-      .select("id, name, description, emoji, unit, price_cents, category, supplier_id, supplier:suppliers(id, name, address)")
+      .select("id, name, description, emoji, unit, price_cents, category, supplier_id, supplier:suppliers(id, name, address, lat, lng)")
       .eq("active", true)
       .order("sort_order"),
   );
