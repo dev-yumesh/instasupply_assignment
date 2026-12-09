@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition, ZoomIn } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
+import { MAX_QTY } from "../lib/pricing";
 import { colors, radius, spacing } from "../theme";
 
 type Props = { qty: number; onAdd: () => void; onRemove: () => void; name: string };
@@ -51,9 +52,9 @@ export function QuantityStepper({ qty, onAdd, onRemove, name }: Props) {
       </Animated.Text>
       <Pressable
         onPress={tap(onAdd)}
-        disabled={qty >= 20}
+        disabled={qty >= MAX_QTY}
         hitSlop={8}
-        style={[styles.btn, qty >= 20 && { opacity: 0.4 }]}
+        style={[styles.btn, qty >= MAX_QTY && { opacity: 0.4 }]}
         accessibilityRole="button"
         accessibilityLabel={`Add one more ${name}`}
       >
