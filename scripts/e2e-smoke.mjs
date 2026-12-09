@@ -14,6 +14,8 @@ const URL_ = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const ANON = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const STRIPE = process.env.STRIPE_SECRET_KEY;
 const PASSWORD = "Instasupply2026";
+/** A downtown Toronto jobsite, inside every supplier's delivery area. */
+const JOBSITE = { lat: 43.6487, lng: -79.3817 };
 
 let failures = 0;
 const ok = (cond, label) => {
@@ -145,14 +147,14 @@ ok(
 
 const otherSupplier = products.find((p) => p.supplier_id !== products[0].supplier_id);
 const mixed = await c1.functions.invoke("create-order", {
-  body: { items: [{ product_id: products[0].id, qty: 1 }, { product_id: otherSupplier.id, qty: 1 }], address: "1 Bay St, Toronto" },
+  body: { items: [{ product_id: products[0].id, qty: 1 }, { product_id: otherSupplier.id, qty: 1 }], address: "1 Bay St, Toronto", ...JOBSITE },
 });
 ok((await fnError(mixed)) === "mixed_suppliers", "one supplier per order is enforced");
 
 const pricey = products.filter((p) => p.supplier_id === products[0].supplier_id).sort((a, b) => b.price_cents - a.price_cents)[0];
 const bigQty = Math.ceil(50000 / pricey.price_cents);
 const big = await c1.functions.invoke("create-order", {
-  body: { items: [{ product_id: pricey.id, qty: bigQty }], address: "1 Bay St, Toronto" },
+  body: { items: [{ product_id: pricey.id, qty: bigQty }], address: "1 Bay St, Toronto", ...JOBSITE },
 });
 ok(!big.error && big.data.total_cents === pricey.price_cents * bigQty, `free delivery from $500 (charged ${big.data?.total_cents})`);
 if (big.data?.order_id) await c1.functions.invoke("cancel-order", { body: { order_id: big.data.order_id } });
@@ -197,7 +199,7 @@ const { data: gone } = await c1.from("driver_locations").select("lat").eq("deliv
 ok(gone.length === 0, "location removed after delivery");
 
 console.log("\nCancel & refund");
-const o2 = await c1.functions.invoke("create-order", { body: { items: [{ product_id: products[2].id, qty: 1 }], address: "1 Yonge St, Toronto" } });
+const o2 = await c1.functions.invoke("create-order", { body: { items: [{ product_id: products[2].id, qty: 1 }], address: "1 Yonge St, Toronto", ...JOBSITE } });
 const pi2 = await stripeConfirm(o2.data.client_secret);
 ok(pi2.status === "succeeded", "second order paid");
 await waitFor(async () => {
@@ -210,7 +212,7 @@ const { data: refunded } = await c1.from("orders").select("status, payments(stat
 const pay2 = Array.isArray(refunded.payments) ? refunded.payments[0] : refunded.payments;
 ok(refunded.status === "cancelled" && pay2?.status === "refunded", "order cancelled and payment refunded");
 
-const o3 = await c1.functions.invoke("create-order", { body: { items: [{ product_id: products[3].id, qty: 1 }], address: "2 Bay St, Toronto" } });
+const o3 = await c1.functions.invoke("create-order", { body: { items: [{ product_id: products[3].id, qty: 1 }], address: "2 Bay St, Toronto", ...JOBSITE } });
 const cancel3 = await c1.functions.invoke("cancel-order", { body: { order_id: o3.data.order_id } });
 ok(cancel3.data?.outcome === "cancelled", "unpaid order cancelled without charge");
 
