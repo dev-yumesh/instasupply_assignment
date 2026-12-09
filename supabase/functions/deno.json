@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "lib": ["deno.ns", "deno.window", "dom"],
+    "strict": true
+  },
+  "nodeModulesDir": "none",
+  "tasks": {
+    "test": "deno test --allow-env _shared/"
+  }
+}
