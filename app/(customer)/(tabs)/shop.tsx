@@ -155,8 +155,8 @@ export default function Shop() {
 
       {cart.count > 0 ? (
         <Animated.View
-          entering={SlideInDown.springify().damping(18)}
-          exiting={SlideOutDown.duration(200)}
+          entering={SlideInDown.springify().damping(99)}
+          exiting={SlideOutDown.duration(800)}
           style={styles.cartWrap}
         >
           <Pressable
