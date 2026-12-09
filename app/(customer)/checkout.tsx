@@ -99,8 +99,7 @@ export default function Checkout() {
       const result = await presentPaymentSheet();
       if (result.error) {
         if (result.error.code === "Canceled") {
-          // Customer closed the sheet: don't leave an unpaid order behind.
-          callFunction("cancel-order", { order_id: orderId }).catch(() => {});
+          abandon(orderId);
           return;
         }
         throw new Error(result.error.message);
@@ -111,6 +110,10 @@ export default function Checkout() {
       cart.clear();
       router.replace({ pathname: "/order/[id]", params: { id: orderId, fresh: "1" } });
     } catch (e) {
+      // Payment didn't go through (sheet failed to start, or failed). Don't leave an unpaid
+      // order behind; the next tap on Pay creates a fresh one. If Stripe did capture the
+      // money after all, the webhook sees the cancelled order and refunds it.
+      if (orderId) abandon(orderId);
       setError(errorMessage(e));
     } finally {
       setPaying(false);
@@ -244,6 +247,11 @@ export default function Checkout() {
       </Text>
     </FormScreen>
   );
+}
+
+/** Cancels an order whose payment was abandoned. Best effort: unpaid orders also expire after 30 min. */
+function abandon(orderId: string) {
+  callFunction("cancel-order", { order_id: orderId }).catch(() => {});
 }
 
 async function geocode(address: string): Promise<{ lat: number; lng: number } | null> {
