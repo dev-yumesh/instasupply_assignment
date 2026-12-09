@@ -1,0 +1,73 @@
+import type { ExpoConfig } from "expo/config";
+
+const BRAND = "#0E7C66";
+
+const config: ExpoConfig = {
+  name: "InstaSupply",
+  slug: "instasupply-assignment",
+  owner: "devyumesh",
+  scheme: "instasupply",
+  version: "1.0.0",
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "light",
+  backgroundColor: "#F6F7F9",
+  ios: {
+    bundleIdentifier: "com.instasupply.buildtest",
+    supportsTablet: false,
+    infoPlist: {
+      UIBackgroundModes: ["location", "remote-notification"],
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: "com.instasupply.buildtest",
+    adaptiveIcon: {
+      backgroundColor: "#E6F4FE",
+      foregroundImage: "./assets/android-icon-foreground.png",
+      backgroundImage: "./assets/android-icon-background.png",
+      monochromeImage: "./assets/android-icon-monochrome.png",
+    },
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
+    permissions: [
+      "ACCESS_COARSE_LOCATION",
+      "ACCESS_FINE_LOCATION",
+      "ACCESS_BACKGROUND_LOCATION",
+      "FOREGROUND_SERVICE",
+      "FOREGROUND_SERVICE_LOCATION",
+      "POST_NOTIFICATIONS",
+    ],
+    predictiveBackGestureEnabled: false,
+  },
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    [
+      "expo-splash-screen",
+      { image: "./assets/splash-icon.png", imageWidth: 160, resizeMode: "contain", backgroundColor: "#FFFFFF" },
+    ],
+    ["@stripe/stripe-react-native", { merchantIdentifier: "", enableGooglePay: false }],
+    [
+      "expo-location",
+      {
+        locationAlwaysAndWhenInUsePermission:
+          "InstaSupply shares your location with the customer while you are delivering their order, even when the app is in the background.",
+        locationWhenInUsePermission: "InstaSupply uses your location to show deliveries near you and the drop-off point.",
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+        motionUsagePermission: false,
+      },
+    ],
+    ["expo-notifications", { color: BRAND, defaultChannel: "deliveries" }],
+    ["react-native-maps", { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY ?? "" }],
+    "./plugins/with-android-release-fixes",
+  ],
+  experiments: { typedRoutes: false },
+  extra: {
+    // Expo project id is public (it appears in every push token request).
+    eas: { projectId: process.env.EAS_PROJECT_ID ?? "fca2ba79-3d2c-4d6d-a697-dc38a1d5b8f9" },
+  },
+};
+
+export default config;

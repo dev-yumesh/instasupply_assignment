@@ -49,3 +49,7 @@ GoogleService-Info.plist
 
 # Agent cache
 .claude/
+# native module build output
+modules/*/android/build/
+modules/*/android/.gradle/
+modules/*/android/.cxx/
