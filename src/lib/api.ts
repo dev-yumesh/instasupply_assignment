@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { reportSessionRejected } from "./session-events";
 
 export class ApiError extends Error {
   constructor(public code: string, message: string, public status?: number) {
@@ -28,6 +29,9 @@ export async function callFunction<T>(name: string, body: Record<string, unknown
       // non-JSON error body
     }
     const code = payload.error ?? "internal_error";
+    // 401 means Supabase Auth no longer accepts this session (revoked, expired, user removed).
+    // The token may still look valid on the phone, so sign out rather than retry forever.
+    if (error.context.status === 401) reportSessionRejected();
     const message = payload.message && payload.message !== code ? payload.message : FRIENDLY[code] ?? FRIENDLY.internal_error;
     throw new ApiError(code, message, error.context.status);
   }

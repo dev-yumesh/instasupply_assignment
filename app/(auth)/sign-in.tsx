@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import { Link } from "expo-router";
 import { supabase } from "../../src/lib/supabase";
+import { useAuth } from "../../src/providers/AuthProvider";
 import { FormScreen } from "../../src/components/ui/Screen";
 import { TextField } from "../../src/components/ui/TextField";
 import { Button } from "../../src/components/ui/Button";
@@ -15,6 +16,7 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<TextInputInstance>(null);
+  const { notice, clearNotice } = useAuth();
 
   const canSubmit = /\S+@\S+\.\S+/.test(email.trim()) && password.length > 0;
 
@@ -22,6 +24,7 @@ export default function SignIn() {
     if (!canSubmit || busy) return;
     setBusy(true);
     setError(null);
+    clearNotice();
     const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     setBusy(false);
     if (e) {
@@ -36,7 +39,11 @@ export default function SignIn() {
     <FormScreen>
       <AuthHeader title="Welcome back" subtitle="Order building supplies to your jobsite, or deliver them." />
 
-      {error ? <InlineAlert message={error} /> : null}
+      {error ? (
+        <InlineAlert message={error} />
+      ) : notice ? (
+        <InlineAlert tone="info" message={notice} />
+      ) : null}
 
       <TextField
         label="Email"

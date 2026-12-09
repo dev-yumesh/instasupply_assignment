@@ -14,6 +14,9 @@ import { colors, spacing, type } from "../../src/theme";
 
 const RESEND_SECONDS = 30;
 
+/** The server rejected the session; AuthProvider is already signing out. */
+const isSessionGone = (e: unknown) => e instanceof ApiError && e.status === 401;
+
 export default function Verify() {
   const { markVerified, refreshProfile, signOut } = useAuth();
   const [hint, setHint] = useState<string | null>(null);
@@ -42,6 +45,7 @@ export default function Verify() {
       setCode("");
       setCooldown(RESEND_SECONDS);
     } catch (e) {
+      if (isSessionGone(e)) return; // signing out; the sign-in screen explains why
       if (e instanceof ApiError && e.code === "phone_required") setNeedsPhone(true);
       else setError(errorMessage(e));
     } finally {
@@ -64,6 +68,7 @@ export default function Verify() {
       await refreshProfile();
       markVerified();
     } catch (e) {
+      if (isSessionGone(e)) return;
       setError(errorMessage(e));
       setCode("");
     } finally {
