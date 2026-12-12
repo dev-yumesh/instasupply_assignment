@@ -1,4 +1,4 @@
-# InstaSupply
+# QuickDrop
 
 A construction-supply delivery app with two roles in one React Native app. A **customer** (a contractor, renovator or homeowner) orders building materials from a local supplier and pays with Stripe in test mode. A **driver** picks the materials up at the supplier and delivers them to the jobsite. The customer **watches the driver live** on a map.
 
@@ -12,14 +12,14 @@ The design is in [PLAN.md](PLAN.md). Places where the build differs from the pla
 
 ## Test logins
 
-All accounts use the password **`Instasupply2026`**. The phone codes are fixed test codes: no SMS is sent.
+All accounts use the password **`Quickdrop2026`**. The phone codes are fixed test codes: no SMS is sent.
 
 | Role | Email | Phone | OTP code |
 |---|---|---|---|
-| Customer | customer1@instasupply.test | +1 555 010 0001 | `123456` |
-| Customer | customer2@instasupply.test | +1 555 010 0002 | `234567` |
-| Driver | driver1@instasupply.test | +1 555 010 0003 | `345678` |
-| Driver | driver2@instasupply.test | +1 555 010 0004 | `456789` |
+| Customer | customer1@quickdrop.test | +1 555 010 0001 | `123456` |
+| Customer | customer2@quickdrop.test | +1 555 010 0002 | `234567` |
+| Driver | driver1@quickdrop.test | +1 555 010 0003 | `345678` |
+| Driver | driver2@quickdrop.test | +1 555 010 0004 | `456789` |
 
 To create a new customer account in the app, use one of the spare test numbers **+1 555 010 0005 – 0008** (code `000000`). Real numbers need a real SMS provider; see [What's not finished](#whats-not-finished).
 
@@ -83,7 +83,7 @@ Put the signing secret (`whsec_…`) in `STRIPE_WEBHOOK_SECRET`, put `sk_test_�
 
 ### 4. Push notifications (Android)
 1. `eas init` creates the Expo project. Put its id in `EAS_PROJECT_ID`.
-2. Firebase console → add an Android app with package `com.instasupply.buildtest` → download `google-services.json` to the repo root. It is gitignored.
+2. Firebase console → add an Android app with package `com.quickdrop.buildtest` → download `google-services.json` to the repo root. It is gitignored.
 3. Firebase → Project settings → Service accounts → generate a key, then upload it with `eas credentials` → Android → *Google Service Account Key for Push Notifications (FCM V1)*.
 
 ### 5. Run / build
@@ -122,7 +122,7 @@ node --env-file=.env --env-file=supabase/functions/.env scripts/e2e-smoke.mjs
 ## Changes from the plan
 
 - **Phone OTP is not Supabase's MFA phone factor.** Phone MFA is a paid add-on and the project runs on the free plan. Instead, the code is still sent and checked by **Supabase Auth** (`signInWithOtp` / `verifyOtp`), but server side in Edge Functions, always to the phone number on the account. The result is enforced by RLS through `verified_sessions`.
-- **Construction catalogue.** The plan used a generic product list. It now matches InstaSupply's business: building materials, suppliers with a pickup address, jobsite notes, a same-day deliver-by estimate (two hours, rounded up to the quarter hour) and the free-over-$500 delivery rule. The fee is computed in SQL (`private.delivery_fee`) and checked again in TypeScript.
+- **Construction catalogue.** The plan used a generic product list. It now matches a construction-supply delivery business: building materials, suppliers with a pickup address, jobsite notes, a same-day deliver-by estimate (two hours, rounded up to the quarter hour) and the free-over-$500 delivery rule. The fee is computed in SQL (`private.delivery_fee`) and checked again in TypeScript.
 - **No customer object or ephemeral key in Stripe.** The PaymentSheet uses only the PaymentIntent client secret, because saved cards weren't needed.
 - **Pricing and limits.** The plan's flat $4.99 fee became $14.99, free from $500 (above). Quantities are 1–99 per item, not 1–20, because a framing job needs more than 20 studs. Every layer enforces the same limit: the app, `create-order`, `svc_create_order` and the `order_items` check.
 - **Expiring unpaid orders doesn't cancel the PaymentIntent.** The 30-minute job only marks the order `expired`. If the customer still manages to pay for it, the webhook sees the expired order and refunds the payment automatically, so no money is kept for an order that won't ship. The app also cancels the order itself whenever the PaymentSheet is closed or fails.
@@ -134,5 +134,5 @@ node --env-file=.env --env-file=supabase/functions/.env scripts/e2e-smoke.mjs
 - **Stuck refunds** (`refund_pending` after a Stripe outage) are retried when Stripe retries the webhook, but there is no admin screen or scheduled retry for a cancel-time refund that failed.
 - **Address entry has no autocomplete.** The customer types the address (or uses GPS). The phone's own geocoder places a pin, which the customer can move by tapping the map. Pay stays disabled until there's a pin within 60 km of the supplier, and the server enforces the same rule. Google Places autocomplete would give better suggestions, but it needs a billed API key in the app, so it was left out.
 - **No admin or dispatcher UI.** Assignment is automatic only.
-- **Not built from InstaSupply's product:** quote requests for a material list, store pickup instead of delivery, carts across several suppliers, damage reports after delivery, saved jobsites, and distance-based delivery fees (the fee is flat below $500). The deliver-by time is an estimate, not a scheduled slot.
+- **Not built (common in supply-delivery apps):** quote requests for a material list, store pickup instead of delivery, carts across several suppliers, damage reports after delivery, saved jobsites, and distance-based delivery fees (the fee is flat below $500). The deliver-by time is an estimate, not a scheduled slot.
 - Once a phone number has been verified, there is no way to change it in the app.

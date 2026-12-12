@@ -1,4 +1,4 @@
-# InstaSupply Build Test: Plan
+# QuickDrop Build Test: Plan
 
 **Stack:** Expo (React Native, TypeScript, dev client) · Supabase (Auth, Postgres + RLS, Realtime, Edge Functions) · Stripe test mode (PaymentSheet + webhooks) · Expo Push over FCM/APNs · `react-native-maps` · local Expo module in Swift and Kotlin for battery status.
 

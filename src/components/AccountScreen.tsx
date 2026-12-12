@@ -40,7 +40,7 @@ export function AccountScreen({ topInset = true }: { topInset?: boolean }) {
             <Text style={styles.avatarText}>{initials}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={type.heading}>{profile?.full_name || "InstaSupply member"}</Text>
+            <Text style={type.heading}>{profile?.full_name || "QuickDrop member"}</Text>
             <Text style={type.caption}>{profile?.role === "driver" ? "Driver" : "Customer"}</Text>
           </View>
         </Card>

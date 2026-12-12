@@ -62,10 +62,10 @@ export default function Checkout() {
       orderId = order.order_id;
 
       const init = await initPaymentSheet({
-        merchantDisplayName: "InstaSupply",
+        merchantDisplayName: "QuickDrop",
         paymentIntentClientSecret: order.client_secret,
         defaultBillingDetails: { name: profile?.full_name || undefined },
-        returnURL: "instasupply://stripe-redirect",
+        returnURL: "quickdrop://stripe-redirect",
         appearance: {
           colors: { primary: colors.brand },
           shapes: { borderRadius: radius.md },

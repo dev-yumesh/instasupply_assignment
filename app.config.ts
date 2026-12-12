@@ -3,17 +3,17 @@ import type { ExpoConfig } from "expo/config";
 const BRAND = "#0E7C66";
 
 const config: ExpoConfig = {
-  name: "InstaSupply",
-  slug: "instasupply-assignment",
+  name: "QuickDrop",
+  slug: "quickdrop-assignment",
   owner: "devyumesh",
-  scheme: "instasupply",
+  scheme: "quickdrop",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
   backgroundColor: "#F6F7F9",
   ios: {
-    bundleIdentifier: "com.instasupply.buildtest",
+    bundleIdentifier: "com.quickdrop.buildtest",
     supportsTablet: false,
     infoPlist: {
       UIBackgroundModes: ["location", "remote-notification"],
@@ -21,7 +21,7 @@ const config: ExpoConfig = {
     },
   },
   android: {
-    package: "com.instasupply.buildtest",
+    package: "com.quickdrop.buildtest",
     adaptiveIcon: {
       backgroundColor: "#E6F4FE",
       foregroundImage: "./assets/android-icon-foreground.png",
@@ -53,8 +53,8 @@ const config: ExpoConfig = {
       "expo-location",
       {
         locationAlwaysAndWhenInUsePermission:
-          "InstaSupply shares your location with the customer while you are delivering their order, even when the app is in the background.",
-        locationWhenInUsePermission: "InstaSupply uses your location to show deliveries near you and the drop-off point.",
+          "QuickDrop shares your location with the customer while you are delivering their order, even when the app is in the background.",
+        locationWhenInUsePermission: "QuickDrop uses your location to show deliveries near you and the drop-off point.",
         isIosBackgroundLocationEnabled: true,
         isAndroidBackgroundLocationEnabled: true,
         isAndroidForegroundServiceEnabled: true,

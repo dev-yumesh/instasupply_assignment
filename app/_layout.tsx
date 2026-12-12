@@ -25,7 +25,7 @@ export default function RootLayout() {
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
           <StripeProvider
             publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
-            urlScheme="instasupply"
+            urlScheme="quickdrop"
           >
             <AuthProvider>
               <CartProvider>

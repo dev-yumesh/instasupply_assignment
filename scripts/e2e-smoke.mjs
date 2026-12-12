@@ -13,7 +13,7 @@ import { createClient } from "@supabase/supabase-js";
 const URL_ = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const ANON = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const STRIPE = process.env.STRIPE_SECRET_KEY;
-const PASSWORD = "Instasupply2026";
+const PASSWORD = "Quickdrop2026";
 /** A downtown Toronto jobsite, inside every supplier's delivery area. */
 const JOBSITE = { lat: 43.6487, lng: -79.3817 };
 
@@ -51,7 +51,7 @@ async function stripeConfirm(clientSecret) {
   const res = await fetch(`https://api.stripe.com/v1/payment_intents/${pi}/confirm`, {
     method: "POST",
     headers: { Authorization: `Bearer ${STRIPE}`, "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ payment_method: "pm_card_visa", return_url: "instasupply://done" }),
+    body: new URLSearchParams({ payment_method: "pm_card_visa", return_url: "quickdrop://done" }),
   });
   return res.json();
 }
@@ -67,7 +67,7 @@ async function waitFor(fn, label, ms = 30000) {
 }
 
 console.log("\nAuth & RLS");
-const unverified = await signIn("customer1@instasupply.test", null, { verify: false });
+const unverified = await signIn("customer1@quickdrop.test", null, { verify: false });
 const { data: hidden } = await unverified.from("products").select("id");
 ok(hidden?.length === 0, "password-only session sees no products");
 const blocked = await unverified.functions.invoke("create-order", { body: {} });
@@ -75,10 +75,10 @@ ok((await fnError(blocked)) === "verification_required", "password-only session 
 const badOtp = await unverified.functions.invoke("otp-verify", { body: { code: "000001" } });
 ok((await fnError(badOtp)) === "invalid_code", "wrong OTP is rejected");
 
-const c1 = await signIn("customer1@instasupply.test", "123456");
-const c2 = await signIn("customer2@instasupply.test", "234567");
-const d1 = await signIn("driver1@instasupply.test", "345678");
-const d2 = await signIn("driver2@instasupply.test", "456789");
+const c1 = await signIn("customer1@quickdrop.test", "123456");
+const c2 = await signIn("customer2@quickdrop.test", "234567");
+const d1 = await signIn("driver1@quickdrop.test", "345678");
+const d2 = await signIn("driver2@quickdrop.test", "456789");
 ok(true, "4 accounts signed in with password + OTP");
 
 const { data: products } = await c1.from("products").select("id, price_cents, supplier_id").order("sort_order");

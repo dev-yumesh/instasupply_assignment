@@ -16,7 +16,7 @@ const fs = require("fs");
 const path = require("path");
 const { withDangerousMod, withGradleProperties, withProjectBuildGradle } = require("expo/config-plugins");
 
-const GRADLE_MARKER = "// [instasupply] exclude unpublished tapandpay";
+const GRADLE_MARKER = "// [quickdrop] exclude unpublished tapandpay";
 const GRADLE_SNIPPET = `
 ${GRADLE_MARKER}
 subprojects { sub ->
@@ -26,7 +26,7 @@ subprojects { sub ->
 }
 `;
 
-const PROGUARD_MARKER = "# [instasupply] stripe push provisioning is optional";
+const PROGUARD_MARKER = "# [quickdrop] stripe push provisioning is optional";
 const PROGUARD_SNIPPET = `
 ${PROGUARD_MARKER}
 -dontwarn com.stripe.android.pushProvisioning.**

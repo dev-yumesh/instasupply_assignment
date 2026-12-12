@@ -1,4 +1,4 @@
--- InstaSupply: core schema, row level security and grants.
+-- QuickDrop: core schema, row level security and grants.
 -- Clients get SELECT through RLS only. Every write goes through a SECURITY DEFINER
 -- function or an Edge Function that uses the service role.
 

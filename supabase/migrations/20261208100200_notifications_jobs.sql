@@ -1,4 +1,4 @@
--- InstaSupply: push notification triggers, scheduled jobs and catalogue seed.
+-- QuickDrop: push notification triggers, scheduled jobs and catalogue seed.
 --
 -- The trigger calls the `notify` Edge Function through pg_net. The function URL and the
 -- shared secret live in Supabase Vault, never in this file. Set them once per project:

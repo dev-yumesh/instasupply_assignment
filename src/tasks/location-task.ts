@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { kv } from "../lib/secure-storage";
 import { backgroundLocationOptions } from "./location-options";
 
-export const LOCATION_TASK = "instasupply.driver-location";
+export const LOCATION_TASK = "quickdrop.driver-location";
 const ACTIVE_KEY = "driver.activeDelivery";
 
 type TaskData = { locations?: Location.LocationObject[] };

@@ -76,7 +76,7 @@ export default function SignIn() {
       <Button title="Continue" onPress={submit} loading={busy} disabled={!canSubmit} style={styles.cta} />
 
       <View style={styles.footer}>
-        <Text style={styles.muted}>New to InstaSupply? </Text>
+        <Text style={styles.muted}>New to QuickDrop? </Text>
         <Link href="/sign-up" replace style={styles.link} accessibilityRole="link">
           Create an account
         </Link>

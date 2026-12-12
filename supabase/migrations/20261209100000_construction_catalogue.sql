@@ -1,4 +1,4 @@
--- InstaSupply is a construction-supply marketplace: contractors order building materials from a
+-- QuickDrop is a construction-supply marketplace: contractors order building materials from a
 -- local supplier and a driver brings them to the jobsite. This migration:
 --   * adds suppliers (each order comes from one supplier, so the driver has one pickup point)
 --   * replaces the starter catalogue with building materials (old rows are retired, not deleted,

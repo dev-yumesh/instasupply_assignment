@@ -16,14 +16,14 @@ if (!url || !serviceKey) {
   process.exit(1);
 }
 
-const PASSWORD = "Instasupply2026";
+const PASSWORD = "Quickdrop2026";
 
 // Phone numbers match the test_otp map in supabase/config.jsonc
 const USERS = [
-  { email: "customer1@instasupply.test", name: "Alex Chen", phone: "+15550100001", role: "customer" },
-  { email: "customer2@instasupply.test", name: "Maya Patel", phone: "+15550100002", role: "customer" },
-  { email: "driver1@instasupply.test", name: "Sam Rivera", phone: "+15550100003", role: "driver" },
-  { email: "driver2@instasupply.test", name: "Priya Shah", phone: "+15550100004", role: "driver" },
+  { email: "customer1@quickdrop.test", name: "Alex Chen", phone: "+15550100001", role: "customer" },
+  { email: "customer2@quickdrop.test", name: "Maya Patel", phone: "+15550100002", role: "customer" },
+  { email: "driver1@quickdrop.test", name: "Sam Rivera", phone: "+15550100003", role: "driver" },
+  { email: "driver2@quickdrop.test", name: "Priya Shah", phone: "+15550100004", role: "driver" },
 ];
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });

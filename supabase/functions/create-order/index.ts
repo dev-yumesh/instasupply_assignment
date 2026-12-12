@@ -43,7 +43,7 @@ serve(async (req) => {
       currency: CURRENCY,
       automatic_payment_methods: { enabled: true },
       metadata: { order_id: order.id, customer_id: caller.userId },
-      description: `InstaSupply order ${order.id.slice(0, 8)}`,
+      description: `QuickDrop order ${order.id.slice(0, 8)}`,
     },
     { idempotencyKey: `pi-${order.id}` },
   );

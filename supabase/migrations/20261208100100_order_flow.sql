@@ -1,4 +1,4 @@
--- InstaSupply: order, payment, assignment and delivery state machine.
+-- QuickDrop: order, payment, assignment and delivery state machine.
 -- private.* functions are called only by Edge Functions (service role).
 -- public.* RPCs are callable by signed-in, OTP-verified users and check ownership themselves.
 
@@ -18,7 +18,7 @@ declare
   v_driver uuid;
   v_name text;
 begin
-  perform pg_advisory_xact_lock(hashtext('instasupply.assign'));
+  perform pg_advisory_xact_lock(hashtext('quickdrop.assign'));
 
   select p.id, p.full_name into v_driver, v_name
   from public.profiles p

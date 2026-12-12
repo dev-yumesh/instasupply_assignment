@@ -9,7 +9,7 @@ export function AuthHeader({ title, subtitle }: { title: string; subtitle: strin
       <View style={styles.mark}>
         <Ionicons name="flash" size={24} color="#FFFFFF" />
       </View>
-      <Text style={styles.brand}>InstaSupply</Text>
+      <Text style={styles.brand}>QuickDrop</Text>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
     </Animated.View>

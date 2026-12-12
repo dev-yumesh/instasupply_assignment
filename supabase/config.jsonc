@@ -4,7 +4,7 @@
   // https://supabase.com/docs/guides/local-development/cli/config
   // A string used to distinguish different Supabase projects on the same host. Defaults to the
   // working directory name when running `supabase init`.
-  "project_id": "instasupply",
+  "project_id": "quickdrop",
 
   "api": {
     "enabled": true,
@@ -186,11 +186,11 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "instasupply://",
+    "site_url": "quickdrop://",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["instasupply://**"],
+    "additional_redirect_urls": ["quickdrop://**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -306,7 +306,7 @@
       // Accounts are created with email + password only; phone is a second factor, not a login.
       "enable_signup": false,
       "enable_confirmations": false,
-      "template": "Your InstaSupply code is {{ .Code }}",
+      "template": "Your QuickDrop code is {{ .Code }}",
       "max_frequency": "30s",
 
       // Test numbers with fixed codes (no SMS is sent). Listed in the README.
