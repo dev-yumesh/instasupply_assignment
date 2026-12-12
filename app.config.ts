@@ -4,7 +4,8 @@ const BRAND = "#0E7C66";
 
 const config: ExpoConfig = {
   name: "QuickDrop",
-  slug: "quickdrop-assignment",
+  // The Expo project slug. Set EXPO_SLUG when your Expo project uses a different one.
+  slug: process.env.EXPO_SLUG ?? "quickdrop-assignment",
   owner: "devyumesh",
   scheme: "quickdrop",
   version: "1.0.0",

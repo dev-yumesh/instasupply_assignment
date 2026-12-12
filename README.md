@@ -82,7 +82,7 @@ In the Dashboard (test mode), go to **Developers → Webhooks → Add endpoint**
 Put the signing secret (`whsec_…`) in `STRIPE_WEBHOOK_SECRET`, put `sk_test_…` in the function secrets, and put `pk_test_…` in `.env`.
 
 ### 4. Push notifications (Android)
-1. `eas init` creates the Expo project. Put its id in `EAS_PROJECT_ID`.
+1. `eas init` creates the Expo project. Put its id in `EAS_PROJECT_ID`. If you link an existing Expo project whose slug is not `quickdrop-assignment`, put that slug in `EXPO_SLUG`. The EAS CLI does not read `.env`, so also set it in the shell before running `eas` commands (PowerShell: `$env:EXPO_SLUG = "<slug>"`).
 2. Firebase console → add an Android app with package `com.quickdrop.buildtest` → download `google-services.json` to the repo root. It is gitignored.
 3. Firebase → Project settings → Service accounts → generate a key, then upload it with `eas credentials` → Android → *Google Service Account Key for Push Notifications (FCM V1)*.
 
@@ -92,7 +92,7 @@ npx expo run:android          # dev build on a connected phone
 npx expo run:ios              # macOS: simulator
 eas build -p android --profile preview   # installable APK
 ```
-EAS builds don't read `.env`. Add the `EXPO_PUBLIC_*`, `GOOGLE_MAPS_API_KEY` and `EAS_PROJECT_ID` values as EAS environment variables (`eas env:create`), and add `google-services.json` as a file variable named `GOOGLE_SERVICES_JSON`.
+EAS builds don't read `.env`. Add the `EXPO_PUBLIC_*`, `GOOGLE_MAPS_API_KEY`, `EAS_PROJECT_ID` and (if set) `EXPO_SLUG` values as EAS environment variables (`eas env:create`), and add `google-services.json` as a file variable named `GOOGLE_SERVICES_JSON`.
 
 ### 6. Keep the backend awake
 Supabase pauses free-plan projects after about a week without activity. [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) sends one database request a day. Add the repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` on GitHub (Settings → Secrets and variables → Actions), then run it once from the Actions tab to check it.
